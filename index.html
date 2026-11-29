@@ -59,6 +59,14 @@ h2{font:800 20px/1.2 "DM Sans",sans-serif;color:#fff;margin:0 0 10px}
 .nsfw .hrs button{border-color:#7a2a50;color:#fff}
 .nsfw .addb{background:#ff7fb0!important;color:#1b1020!important}
 [hidden]{display:none!important}
+.split{margin:4px 0 14px}
+.split label{display:block;font-weight:600}
+.split input{width:100%;height:44px;accent-color:#d6246e}
+.outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.outs div{background:light-dark(#fff0f6,#3a0b22);border-radius:12px;padding:10px 12px}
+.outs small{display:block;font-size:13px;color:var(--mut)}
+.outs b{font-size:24px;white-space:nowrap}
+.rule{font-size:14px;color:var(--mut);margin:8px 0 0}
 .gap{margin-top:26px}
 .paid:empty{display:none}
 .tab{background:var(--card);border-radius:14px;padding:6px 14px;margin-bottom:14px}
@@ -101,6 +109,15 @@ h2{font:800 20px/1.2 "DM Sans",sans-serif;color:#fff;margin:0 0 10px}
   </div>
   <div class="confirm" id="confirm">
     <p id="cmsg">Mark this bill as paid and start a fresh tab?</p>
+    <div class="split">
+      <label for="conv">Convert to spending money: <b id="cv">$0</b></label>
+      <input type="range" id="conv" min="0" step="10" value="0">
+      <div class="outs">
+        <div><small>Maria pocket money</small><b id="pk">$0</b></div>
+        <div><small>Misc spending money</small><b id="sp">$0</b></div>
+      </div>
+      <p class="rule">Every $1 converted to spending money becomes $1.50.</p>
+    </div>
     <div class="actions">
       <button class="btn" id="no">Not yet</button>
       <button class="btn solid" id="yes">Paid in full</button>
@@ -215,7 +232,8 @@ function render(bump){
        <div class="a">${fmt(e.amount)}</div><button class="x" data-i="${i}" aria-label="Remove ${esc(e.name)}">×</button></div>`}).join('');
   }
   const p=st.paid;
-  $('paid').textContent=p.length?`Paid out so far: ${fmt(p.reduce((a,b)=>a+b.amount,0))} across ${p.length} ${p.length===1?'bill':'bills'}. Last paid ${new Date(p[p.length-1].t).toLocaleDateString('en-AU',{day:'numeric',month:'short'})}.`:'';
+  const pk=p.reduce((a,b)=>a+(b.pocket??b.amount),0),sp=p.reduce((a,b)=>a+(b.spend||0),0);
+  $('paid').textContent=p.length?`Paid out so far: ${fmt(pk)} pocket money and ${fmt(sp)} spending money across ${p.length} ${p.length===1?'bill':'bills'}. Last paid ${new Date(p[p.length-1].t).toLocaleDateString('en-AU',{day:'numeric',month:'short'})}.`:'';
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let tt;function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1600)}
@@ -235,13 +253,21 @@ $('undo').addEventListener('click',()=>{if(!st.log.length)return toast('Nothing 
 $('cash').addEventListener('click',()=>{
   const total=st.log.reduce((a,b)=>a+b.amount,0);
   if(!total)return toast('The tab is empty');
-  $('cmsg').textContent=`Kyle hands over ${fmt(total)}? Mark it paid and start a fresh tab.`;
+  $('cmsg').textContent=`You've earned ${fmt(total)}. Choose how much to take as pocket money and how much to convert to spending money.`;
+  const c=$('conv');c.max=total;c.value=0;split();
   $('confirm').classList.add('on');
 });
+function split(){
+  const total=st.log.reduce((a,b)=>a+b.amount,0),c=Math.min(+$('conv').value,total);
+  $('cv').textContent=fmt(c);$('pk').textContent=fmt(total-c);$('sp').textContent=fmt(c*1.5);
+  return {pocket:total-c,spend:c*1.5};
+}
+$('conv').addEventListener('input',split);
 $('no').addEventListener('click',()=>$('confirm').classList.remove('on'));
 $('yes').addEventListener('click',()=>{
   const total=st.log.reduce((a,b)=>a+b.amount,0);
-  st.paid.push({amount:total,t:Date.now()});st.log=[];save();render(false);
+  const s=split();
+  st.paid.push({amount:total,pocket:s.pocket,spend:s.spend,t:Date.now()});st.log=[];save();render(false);
   $('confirm').classList.remove('on');toast('Paid! Treat yourself.');
 });
 }
