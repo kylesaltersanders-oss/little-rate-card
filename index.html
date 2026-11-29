@@ -59,9 +59,10 @@ h2{font:800 20px/1.2 "DM Sans",sans-serif;color:#fff;margin:0 0 10px}
 .nsfw .hrs button{border-color:#7a2a50;color:#fff}
 .nsfw .addb{background:#ff7fb0!important;color:#1b1020!important}
 [hidden]{display:none!important}
-.split{margin:4px 0 14px}
-.split label{display:block;font-weight:600}
-.split input{width:100%;height:44px;accent-color:#d6246e}
+.splitcard{background:var(--card);border-radius:14px;padding:14px;margin:-6px 0 14px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.splitcard label{display:block;font-weight:600;margin-top:12px}
+.outs .hot b{color:light-dark(#d6246e,#ffd84d)}
+.splitcard input{width:100%;height:44px;accent-color:#d6246e}
 .outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .outs div{background:light-dark(#fff0f6,#3a0b22);border-radius:12px;padding:10px 12px}
 .outs small{display:block;font-size:13px;color:var(--mut)}
@@ -103,21 +104,22 @@ h2{font:800 20px/1.2 "DM Sans",sans-serif;color:#fff;margin:0 0 10px}
     <div class="meta"><span id="count">0 jobs logged</span><span id="since"></span></div>
   </section>
 
+  <div class="splitcard">
+    <div class="outs">
+      <div><small>Maria pocket money</small><b id="pk">$0</b></div>
+      <div class="hot"><small>Misc spending money</small><b id="sp">$0</b></div>
+    </div>
+    <label for="conv">Slide to convert to spending money: <b id="cv">$0</b></label>
+    <input type="range" id="conv" min="0" step="10" value="0">
+    <p class="rule">Every $1 converted to spending money becomes $1.50.</p>
+  </div>
+
   <div class="actions">
     <button class="btn" id="undo">Undo last</button>
     <button class="btn solid" id="cash">Cash out</button>
   </div>
   <div class="confirm" id="confirm">
     <p id="cmsg">Mark this bill as paid and start a fresh tab?</p>
-    <div class="split">
-      <label for="conv">Convert to spending money: <b id="cv">$0</b></label>
-      <input type="range" id="conv" min="0" step="10" value="0">
-      <div class="outs">
-        <div><small>Maria pocket money</small><b id="pk">$0</b></div>
-        <div><small>Misc spending money</small><b id="sp">$0</b></div>
-      </div>
-      <p class="rule">Every $1 converted to spending money becomes $1.50.</p>
-    </div>
     <div class="actions">
       <button class="btn" id="no">Not yet</button>
       <button class="btn solid" id="yes">Paid in full</button>
@@ -218,6 +220,7 @@ function onPick(ev){
 }
 function render(bump){
   const total=st.log.reduce((a,b)=>a+b.amount,0);
+  const cv=$('conv');cv.max=total;cv.disabled=!total;if(+cv.value>total)cv.value=total;split();
   const t=$('total');t.textContent=fmt(total);
   if(bump){t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop')}
   $('count').textContent=st.log.length+(st.log.length===1?' job logged':' jobs logged');
@@ -253,8 +256,8 @@ $('undo').addEventListener('click',()=>{if(!st.log.length)return toast('Nothing 
 $('cash').addEventListener('click',()=>{
   const total=st.log.reduce((a,b)=>a+b.amount,0);
   if(!total)return toast('The tab is empty');
-  $('cmsg').textContent=`You've earned ${fmt(total)}. Choose how much to take as pocket money and how much to convert to spending money.`;
-  const c=$('conv');c.max=total;c.value=0;split();
+  const s=split();
+  $('cmsg').textContent=`Cash out ${fmt(s.pocket)} pocket money and ${fmt(s.spend)} spending money, and start a fresh tab?`;
   $('confirm').classList.add('on');
 });
 function split(){
